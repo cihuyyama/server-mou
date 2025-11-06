@@ -1,0 +1,172 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  salt      String
+  username  String?
+  roleId    String?  @map("role_id")
+  imgUrl    String?  @map("img_url")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  role             Role?              @relation(fields: [roleId], references: [id])
+  unit             Unit[]
+  unit_created     Unit[]             @relation("UnitCreatedBy")
+  DiskusiKerjasama DiskusiKerjasama[]
+}
+
+model Unit {
+  id          String   @id @default(cuid())
+  name        String
+  categoryId  String?  @map("category_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdById String?  @map("created_by_id")
+  isUnit      Boolean  @default(true) @map("is_unit")
+  users       User[]
+
+  created_by User?       @relation("UnitCreatedBy", fields: [createdById], references: [id])
+  Kerjasama  Kerjasama[]
+
+  @@map("units")
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  permissions Permission[]
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  users       User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  roles       Role[]
+
+  @@map("permissions")
+}
+
+model Kerjasama {
+  id                String   @id @default(cuid())
+  unitId            String?  @map("unit_id")
+  jenis             String
+  nomorDokumen      String   @map("nomor_dokumen")
+  judul             String
+  tanggalEntry      DateTime? @map("tanggal_entry")
+  tanggalMulai      DateTime? @map("tanggal_mulai")
+  tanggalBerakhir   DateTime? @map("tanggal_berakhir")
+  teleponPengaju    String?  @map("telepon_pengaju")
+  emailPengaju      String?  @map("email_pengaju")
+  lingkup           String?
+  statusDokumen     String?  @default("Draft") @map("status_dokumen")
+  statusProses      String?  @map("status_proses")
+  statusPersetujuan String?  @map("status_persetujuan")
+  catatanStatus     String?  @map("catatan_status")
+  lampiranURL       String?  @map("lampiran_url")
+  
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  unit                 Unit?              @relation(fields: [unitId], references: [id])
+  dokumenKerjasama     DokumenKerjasama?
+  DiskusiKerjasama     DiskusiKerjasama[]
+  kerjasamaTerkaitDari KerjasamaTerkait[] @relation("RelasiDari")
+  kerjasamaTerkaitKe   KerjasamaTerkait[] @relation("RelasiKe")
+
+  @@map("kerjasama")
+}
+
+model KerjasamaTerkait {
+  id String @id @default(cuid())
+
+  asalKerjasamaId   String @map("asal_kerjasama_id")
+  tujuanKerjasamaId String @map("tujuan_kerjasama_id")
+
+  asalKerjasama   Kerjasama @relation("RelasiDari", fields: [asalKerjasamaId], references: [id])
+  tujuanKerjasama Kerjasama @relation("RelasiKe", fields: [tujuanKerjasamaId], references: [id])
+
+  @@unique([asalKerjasamaId, tujuanKerjasamaId])
+  @@index([asalKerjasamaId])
+  @@index([tujuanKerjasamaId])
+  @@map("kerjasama_terkait")
+}
+
+model DokumenKerjasama {
+  id                       String   @id @default(cuid())
+  kerjasamaId              String   @unique @map("kerjasama_id")
+  suratPermohonanURL       String?  @map("surat_permohonan_url")
+  dokumenSuratPermohonanId String?  @map("dokumen_surat_permohonan_id")
+  proposalURL              String?  @map("proposal_url")
+  dokumenProposalId        String?  @map("dokumen_proposal_id")
+  drafAjuanURL             String?  @map("draf_ajuan_url")
+  dokumenDrafAjuanId       String?  @map("dokumen_draf_ajuan_id")
+  uploadedAt               DateTime @default(now()) @map("uploaded_at")
+
+  kerjasama       Kerjasama @relation(fields: [kerjasamaId], references: [id])
+  suratPermohonan File?     @relation("SuratPermohonan", fields: [dokumenSuratPermohonanId], references: [id])
+  proposal        File?     @relation("Proposal", fields: [dokumenProposalId], references: [id])
+  drafAjuan       File?     @relation("DrafAjuan", fields: [dokumenDrafAjuanId], references: [id])
+
+  @@map("dokumen_kerjasama")
+}
+
+model File {
+  id           String    @id @default(cuid())
+  filename     String
+  originalName String
+  path         String
+  mimetype     String
+  size         Int
+  extension    String
+  description  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  dokumenSuratPermhonnan DokumenKerjasama[] @relation("SuratPermohonan")
+  doumenProposal         DokumenKerjasama[] @relation("Proposal")
+  dokumenDrafAjuan       DokumenKerjasama[] @relation("DrafAjuan")
+  DiskusiKerjasama       DiskusiKerjasama[]
+
+  @@index([filename])
+  @@index([createdAt])
+}
+
+model DiskusiKerjasama {
+  id             String   @id @default(cuid())
+  kerjasamaId    String   @map("kerjasama_id")
+  userId         String   @map("user_id")
+  lampiranFileid String?  @map("lampiran_file_id")
+  message        String
+  tipeAksi       String?  @default("Komentar") @map("tipe_aksi")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  kerjasama Kerjasama @relation(fields: [kerjasamaId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+  file      File?     @relation(fields: [lampiranFileid], references: [id])
+
+  @@index([kerjasamaId, createdAt(sort: Desc)])
+  @@map("diskusi_kerjasama")
+}
