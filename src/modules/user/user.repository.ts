@@ -17,12 +17,24 @@ class UserRepository {
                 password,
                 salt,
                 username,
+                roleId,
+                ...(unitIds && unitIds.length > 0
+                    ? {
+                        unit: {
+                            connect: unitIds.map(id => ({ id }))
+                        }
+                    }
+                    : {}
+                )
             },
 
             select: {
                 id: true,
                 email: true,
                 username: true,
+                roleId: true,
+                role: true,
+                unit: true,
                 createdAt: true,
                 updatedAt: true,
             }
