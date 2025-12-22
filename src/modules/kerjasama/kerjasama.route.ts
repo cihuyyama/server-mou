@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { createKerjasamaHandler, deleteKerjasamaHandler, getAllKerjasamaHandler, getKerjasamaByIdHandler, updateKerjasamaHandler } from "./kerjasama.controller";
+import { createKerjasamaHandler, deleteKerjasamaHandler, getAllKerjasamaHandler, getKerjasamaByIdHandler, resubmitKerjasamaHandler, reviewApproveHandler, reviewRequestRevisionHandler, submitKerjasamaHandler, updateKerjasamaHandler } from "./kerjasama.controller";
 import { $ref } from "./kerjasama.schema";
 
 async function kerjasamaRoutes(app: FastifyInstance) {
@@ -10,6 +10,7 @@ async function kerjasamaRoutes(app: FastifyInstance) {
                 tags: ['Kerjasama'],
                 body: $ref('createKerjasamaSchema'),
             },
+            preHandler: [app.authenticate]
         },
         createKerjasamaHandler
     )
@@ -88,6 +89,75 @@ async function kerjasamaRoutes(app: FastifyInstance) {
         deleteKerjasamaHandler
     )
 
+    app.post(
+        '/:id/submit',
+        {
+            schema: {
+                tags: ['Kerjasama'],
+                params: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' }
+                    }
+                }
+            },
+            preHandler: [app.authenticate]
+        },
+        submitKerjasamaHandler
+    )
+
+    app.post(
+        '/:id/resubmit',
+        {
+            schema: {
+                tags: ['Kerjasama'],
+                params: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' }
+                    }
+                }
+            },
+            preHandler: [app.authenticate]
+        },
+        resubmitKerjasamaHandler
+    )
+
+    app.post(
+        '/:id/review/approve',
+        {
+            schema: {
+                tags: ['Kerjasama'],
+                params: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' }
+                    }
+                },
+                body: $ref('reviewApproveSchema')
+            },
+            preHandler: [app.authenticate]
+        },
+        reviewApproveHandler
+    )
+
+    app.post(
+        '/:id/review/revision',
+        {
+            schema: {
+                tags: ['Kerjasama'],
+                params: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' }
+                    }
+                },
+                body: $ref('reviewRequestRevisionSchema')
+            },
+            preHandler: [app.authenticate]
+        },
+        reviewRequestRevisionHandler
+    )
 }
 
 export default kerjasamaRoutes;

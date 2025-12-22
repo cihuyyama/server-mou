@@ -78,12 +78,39 @@ model Kerjasama {
   tanggalBerakhir   DateTime? @map("tanggal_berakhir")
   teleponPengaju    String?  @map("telepon_pengaju")
   emailPengaju      String?  @map("email_pengaju")
-  lingkup           String?
+  pengajuUserId     String?  @map("pengaju_user_id")
+  pengajuRole       String?  @map("pengaju_role")
+  
+  // Field Baru untuk Form Revisi
+  jenisMitra        String?  @map("jenis_mitra") // Universitas/Dudika
+  lingkup           String?  // Nasional/Internasional
+  namaInstitusi     String?  @map("nama_institusi")
+  alamatProvinsi    String?  @map("alamat_provinsi") // untuk nasional
+  alamatKota        String?  @map("alamat_kota") // untuk nasional
+  alamatNegara      String?  @map("alamat_negara") // untuk internasional
+  
+  // Kontak Person Institusi
+  kontakNama        String?  @map("kontak_nama")
+  kontakJabatan     String?  @map("kontak_jabatan")
+  kontakEmail       String?  @map("kontak_email")
+  kontakWA          String?  @map("kontak_wa")
+  kontakWebsite     String?  @map("kontak_website")
+  
+  durasiKerjasama   Int?     @map("durasi_kerjasama") // 1-5 tahun
+  persetujuanDekan  Boolean? @default(false) @map("persetujuan_dekan")
+  pdfReviewURL      String?  @map("pdf_review_url")
+  
   statusDokumen     String?  @default("Draft") @map("status_dokumen")
-  statusProses      String?  @map("status_proses")
+  statusProses      String?  @map("status_proses") // 6 pilihan: pengajuan → review DKGE/WR/BLK → revisi/selesai
   statusPersetujuan String?  @map("status_persetujuan")
   catatanStatus     String?  @map("catatan_status")
   lampiranURL       String?  @map("lampiran_url")
+  status            String   @default("DRAFT")
+  returnToStatus    String?  @map("return_to_status")
+  revisionRequestedBy String? @map("revision_requested_by")
+  submittedAt       DateTime? @map("submitted_at")
+  resubmittedAt     DateTime? @map("resubmitted_at")
+  completedAt       DateTime? @map("completed_at")
   
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
@@ -93,8 +120,26 @@ model Kerjasama {
   DiskusiKerjasama     DiskusiKerjasama[]
   kerjasamaTerkaitDari KerjasamaTerkait[] @relation("RelasiDari")
   kerjasamaTerkaitKe   KerjasamaTerkait[] @relation("RelasiKe")
+  ajuanReviews         AjuanReview[]
 
   @@map("kerjasama")
+}
+
+model AjuanReview {
+  id            String   @id @default(cuid())
+  kerjasamaId   String   @map("kerjasama_id")
+  stageStatus   String   @map("stage_status")
+  actorUserId   String   @map("actor_user_id")
+  actorRole     String   @map("actor_role")
+  action        String
+  note          String
+  attachmentUrl String?  @map("attachment_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  kerjasama Kerjasama @relation(fields: [kerjasamaId], references: [id])
+
+  @@index([kerjasamaId, createdAt(sort: Desc)])
+  @@map("ajuan_reviews")
 }
 
 model KerjasamaTerkait {
